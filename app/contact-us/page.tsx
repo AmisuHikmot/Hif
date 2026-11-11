@@ -99,7 +99,7 @@ export default function ContactPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">Call us directly at:</p>
-              <p className="mt-1 font-medium">+234 706 227 3586</p>
+                <p className="mt-1 font-medium">N/A</p>
             </CardContent>
           </Card>
 
@@ -112,7 +112,7 @@ export default function ContactPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">Send us an email at:</p>
-              <p className="mt-1 font-medium">hamdukislamicfoundation@gmail.com</p>
+              <p className="mt-1 font-medium">info@hif.com.ng</p>
             </CardContent>
           </Card>
 
