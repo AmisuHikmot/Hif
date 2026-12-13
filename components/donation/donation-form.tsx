@@ -25,7 +25,6 @@ export default function DonationForm() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [paystackLoaded, setPaystackLoaded] = useState(false)
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({})
 
   const [formData, setFormData] = useState({
@@ -308,8 +307,6 @@ export default function DonationForm() {
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Processing...
                 </>
-              ) : !paystackLoaded ? (
-                "Loading Payment Gateway..."
               ) : (
                 "Donate with Paystack"
               )}

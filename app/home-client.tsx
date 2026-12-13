@@ -33,15 +33,16 @@ export default function HomeClient({ events }: { events: any[] }) {
   return (
     <main className="flex-1">
       {/* Hero Section */}
-      <section className="relative">
+      <section className="relative overflow-hidden bg-emerald-900">
         <div className="absolute inset-0 bg-gradient-to-r from-emerald-900/90 to-emerald-800/80 z-10" />
         <Image
-          src="/placeholder.svg?height=800&width=1920"
-          alt={t("site.name")}
-          width={1920}
-          height={800}
+          src="/islamic-gathering.png"
+          alt=""
+          aria-hidden="true"
+          width={1024}
+          height={383}
           priority
-          className="h-[600px] w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="container relative z-20 mx-auto px-4 py-24 sm:py-32 md:py-40">
           <div className="max-w-3xl">
@@ -388,7 +389,7 @@ export default function HomeClient({ events }: { events: any[] }) {
                 <h3 className="mb-2 text-xl font-bold">{t("home.training.youth.title")}</h3>
                 <p className="mb-4 text-muted-foreground">{t("home.training.youth.description")}</p>
                 <Button asChild variant="link" className="mt-auto">
-                  <Link href="/focus/youth-development">
+                  <Link href="/focus/training">
                     {t("button.learnMore")} <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>

@@ -162,7 +162,7 @@ export default function FocusPage() {
                   Empowering the next generation of Muslim leaders through education and mentorship.
                 </p>
                 <Button asChild variant="link" className="w-fit p-0 text-white hover:text-white/80">
-                  <Link href="/focus/youth-development">
+                  <Link href="/focus/training">
                     Learn More <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>

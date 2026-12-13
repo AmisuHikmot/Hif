@@ -58,7 +58,7 @@ export default function FeaturedPrograms() {
             <Button
               variant="link"
               className="w-fit p-0 text-white hover:text-white/80"
-              onClick={() => handleNavigation("/focus/youth-development")}
+              onClick={() => handleNavigation("/focus/training")}
             >
               Learn More <ArrowRight className="ml-2 h-4 w-4" />
             </Button>

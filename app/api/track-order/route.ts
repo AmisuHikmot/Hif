@@ -1,31 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendEmail } from "@/lib/email/send-email"
+import { rateLimit, rateLimitKey } from "@/lib/rate-limit"
 
-// ── Rate limiting (simple in-memory, resets on cold start) ─────
-const rateLimit = new Map<string, { count: number; resetAt: number }>()
-
-function checkRateLimit(ip: string, maxRequests = 10): boolean {
-  const now = Date.now()
-  const windowMs = 60_000 // 1 minute
-
-  const entry = rateLimit.get(ip)
-  if (!entry || now > entry.resetAt) {
-    rateLimit.set(ip, { count: 1, resetAt: now + windowMs })
-    return true
-  }
-  if (entry.count >= maxRequests) return false
-  entry.count++
-  return true
-}
-
-function getClientIp(request: NextRequest): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    request.headers.get("x-real-ip") ??
-    "unknown"
-  )
-}
+// Rate limiting uses the shared database-backed limiter (lib/rate-limit), so
+// the limit holds across serverless instances and cold starts.
 
 // ── Address masking — only return City, State ──────────────────
 function maskAddress(address: string | null | undefined): string {
@@ -40,14 +19,9 @@ function maskAddress(address: string | null | undefined): string {
 
 export async function GET(request: NextRequest) {
   try {
-    // Rate limit check
-    const ip = getClientIp(request)
-    if (!checkRateLimit(ip)) {
-      return NextResponse.json(
-        { error: "Too many requests. Please wait a moment and try again." },
-        { status: 429 }
-      )
-    }
+    // Rate limit check: 10 lookups per minute per IP
+    const limited = await rateLimit(request, "track-order", 10, 60)
+    if (limited) return limited
 
     const { searchParams } = new URL(request.url)
     const reference = searchParams.get("reference")?.trim()
@@ -177,7 +151,7 @@ export async function GET(request: NextRequest) {
       const message = "If there are orders for this address, we have emailed their references to it."
 
       // Limit per address as well as per IP, so one inbox cannot be flooded.
-      if (!checkRateLimit(`email:${normalized}`, 3)) {
+      if (await rateLimitKey(`track-order-email:${normalized}`, 3, 60)) {
         return NextResponse.json({ message })
       }
 
