@@ -38,8 +38,7 @@ export default async function QuranPage() {
       </div>
       <SurahList surahs={surahs} pages={pages} />
       <p className="mt-10 text-xs text-muted-foreground">
-        Arabic text and translation come from Al-Quran Cloud (Tanzil text; Saheeh International). Audio from the Islamic
-        Network CDN, Tarteel (via QUL) and the EveryAyah mirror at QuranicAudio.com. Awaiting review by the HIF Shariah Board.
+        Awaiting review by the HIF Shariah Board.
       </p>
     </main>
   )

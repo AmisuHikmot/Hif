@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/contexts/language-context"
 import { AuthProvider } from "@/contexts/auth-context"
 import { Toaster } from "@/components/ui/toaster"
 import { CookieBanner } from "@/components/cookie-banner"
+import { FundingNotice } from "@/components/funding-notice"
 import "./globals.css"
 
 export const viewport = {
@@ -186,6 +187,7 @@ export default function RootLayout({
                 <div className="flex-1 pt-16">{children}</div>
                 <SiteFooter />
                 <CookieBanner />
+                <FundingNotice />
               </div>
               <Toaster />
             </LanguageProvider>

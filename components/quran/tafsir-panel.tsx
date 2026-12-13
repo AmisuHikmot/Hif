@@ -61,7 +61,7 @@ export default function TafsirPanel({ surah, ayah }: { surah: number; ayah: numb
             <p key={i}>{p}</p>
           ))}
           <p className="pt-2 text-xs text-muted-foreground">
-            {data.source}, via Quran.com. Awaiting review by the HIF Shariah Board.
+            {data.source}. Awaiting review by the HIF Shariah Board.
           </p>
         </div>
       )}

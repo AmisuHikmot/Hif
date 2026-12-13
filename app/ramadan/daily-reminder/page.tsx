@@ -7,6 +7,7 @@ import {
   Flame, CheckCircle2, Clock, MapPin, Sparkles,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { DEFAULT_PLACE, formatAt, prayerState, type Place, type PrayerKey } from '@/lib/prayer/times';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface DailyReminder {
@@ -22,14 +23,6 @@ interface DailyReminder {
   image_url: string | null;
   author: string | null;
   tags: string[];
-}
-
-interface PrayerTimes {
-  Fajr: string;
-  Dhuhr: string;
-  Asr: string;
-  Maghrib: string;
-  Isha: string;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -210,86 +203,62 @@ const ShimmerReveal = ({ show, onDone }: { show: boolean; onDone: () => void }) 
 };
 
 // ─── Prayer Time Countdown Hook ───────────────────────────────────────────────
+// Times are calculated in the browser (lib/prayer/times), the same way as the
+// salah widgets and HIF App. The device location, if allowed, never leaves the
+// phone; otherwise Lagos is used.
+const COUNTDOWN_NAMES: Record<PrayerKey, string> = {
+  fajr: 'Fajr (Suhoor ends)',
+  dhuhr: 'Dhuhr',
+  asr: 'Asr',
+  maghrib: 'Iftar (Maghrib)',
+  isha: 'Isha',
+};
+
 function usePrayerCountdown() {
-  const [prayerTimes, setPrayerTimes] = useState<PrayerTimes | null>(null);
+  const [place, setPlace] = useState<Place>(DEFAULT_PLACE);
   const [nextPrayer,  setNextPrayer]  = useState<{
     name: string;
     time: string;
     countdown: string;
   } | null>(null);
-  const [locError, setLocError] = useState(false);
 
-  // Fetch prayer times from Aladhan API using geolocation
   useEffect(() => {
-    if (!navigator.geolocation) {
-      setLocError(true);
-      return;
-    }
-
+    // Lagos times show straight away; the device location replaces them if allowed.
+    if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const { latitude, longitude } = pos.coords;
-          const d   = new Date();
-          const url = `https://api.aladhan.com/v1/timings/${d.getDate()}-${d.getMonth() + 1}-${d.getFullYear()}?latitude=${latitude}&longitude=${longitude}&method=2`;
-          const res  = await fetch(url);
-          const json = await res.json();
-          setPrayerTimes(json.data.timings as PrayerTimes);
-        } catch {
-          setLocError(true);
-        }
-      },
-      () => setLocError(true),
+      (pos) =>
+        setPlace({
+          name: 'Your location',
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          offsetMinutes: -new Date().getTimezoneOffset(),
+        }),
+      () => {},
     );
   }, []);
 
-  // Tick countdown every second
+  // Tick the countdown every second.
   useEffect(() => {
-    if (!prayerTimes) return;
-
     const tick = () => {
       const now = new Date();
-      const prayers = [
-        { name: 'Fajr (Suhoor ends)', time: prayerTimes.Fajr    },
-        { name: 'Dhuhr',              time: prayerTimes.Dhuhr    },
-        { name: 'Asr',                time: prayerTimes.Asr      },
-        { name: 'Iftar (Maghrib)',     time: prayerTimes.Maghrib  },
-        { name: 'Isha',               time: prayerTimes.Isha     },
-      ];
-
-      for (const p of prayers) {
-        const [h, m] = p.time.split(':').map(Number);
-        const target = new Date(now);
-        target.setHours(h, m, 0, 0);
-
-        if (target > now) {
-          const diff = target.getTime() - now.getTime();
-          const hh   = Math.floor(diff / 3600000);
-          const mm   = Math.floor((diff % 3600000) / 60000);
-          const ss   = Math.floor((diff % 60000) / 1000);
-          setNextPrayer({
-            name:      p.name,
-            time:      p.time,
-            countdown: `${hh}h ${mm}m ${ss}s`,
-          });
-          return;
-        }
-      }
-
-      // All prayers passed — show tomorrow's Fajr
+      const state = prayerState(place, now);
+      const diff = Math.max(0, state.next.at.getTime() - now.getTime());
+      const hh = Math.floor(diff / 3600000);
+      const mm = Math.floor((diff % 3600000) / 60000);
+      const ss = Math.floor((diff % 60000) / 1000);
       setNextPrayer({
-        name:      'Fajr tomorrow',
-        time:      prayerTimes.Fajr,
-        countdown: '—',
+        name:      COUNTDOWN_NAMES[state.next.key],
+        time:      `${formatAt(place, state.next.at)} · ${place.name}`,
+        countdown: `${hh}h ${mm}m ${ss}s`,
       });
     };
 
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [prayerTimes]);
+  }, [place]);
 
-  return { nextPrayer, locError };
+  return { nextPrayer };
 }
 
 // ─── Day Grid ─────────────────────────────────────────────────────────────────
@@ -503,7 +472,7 @@ export default function DailyReminderPage() {
 
   const prevDayRef = useRef<number | null>(null);
   const { toast } = useToast();
-  const { nextPrayer, locError } = usePrayerCountdown();
+  const { nextPrayer } = usePrayerCountdown();
   const todayDay = getCurrentRamadanDay();
 
   // ── Bootstrap from localStorage on mount ───────────────────────────────
@@ -856,12 +825,7 @@ export default function DailyReminderPage() {
             className="rounded-2xl p-4 border backdrop-blur-sm"
             style={{ background: T.cardBg, border: `1px solid ${T.cardBorder}` }}
           >
-            {locError ? (
-              <div className="flex items-center gap-2 justify-center text-sm" style={{ color: T.subtext }}>
-                <MapPin className="w-4 h-4" />
-                <span>Enable location for Iftar / Suhoor countdown</span>
-              </div>
-            ) : nextPrayer ? (
+            {nextPrayer ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Clock className="w-4 h-4 text-amber-400 shrink-0" />
@@ -885,7 +849,7 @@ export default function DailyReminderPage() {
             ) : (
               <div className="flex items-center gap-2 justify-center" style={{ color: T.subtext }}>
                 <MapPin className="w-4 h-4 text-amber-400/40 animate-pulse" />
-                <span className="text-xs">Detecting your location…</span>
+                <span className="text-xs">Working out prayer times…</span>
               </div>
             )}
           </div>

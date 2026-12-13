@@ -62,8 +62,8 @@ export default async function SurahPage({ params }: Props) {
       </header>
       <QuranReader surah={n} bismillah={first.bismillah} ayahs={view} prev={n > 1 ? n - 1 : null} next={n < 114 ? n + 1 : null} />
       <p className="mt-10 text-xs text-muted-foreground">
-        Arabic text and Saheeh International translation from Al-Quran Cloud. Awaiting review by the HIF Shariah Board. Spotted
-        a mistake? Tell us at hif.com.ng/contact-us.
+        English translation: Saheeh International. Awaiting review by the HIF Shariah Board. Spotted a mistake? Tell us at
+        hif.com.ng/contact-us.
       </p>
     </main>
   )

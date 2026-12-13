@@ -459,6 +459,8 @@ export function SiteFooter() {
               <Dot />
               <Link href="/cookie-policy" className="hover:text-slate-400 transition-colors px-2 py-1">Cookie Policy</Link>
               <Dot />
+              <Link href="/credits" className="hover:text-slate-400 transition-colors px-2 py-1">Credits &amp; Licences</Link>
+              <Dot />
               <Link href="/faq" className="hover:text-slate-400 transition-colors px-2 py-1">FAQ</Link>
               <Link href="/ai" className="hover:text-slate-400 transition-colors px-2 py-1">AI Assistant</Link>
               <Dot />
