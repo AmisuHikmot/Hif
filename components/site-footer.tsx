@@ -394,8 +394,8 @@ export function SiteFooter() {
                 <div className="flex items-center gap-2">
                   <span className="text-base">🌙</span>
                   <div>
-                    <p className="text-xs font-semibold" style={{ color: "#d4af37" }}>Ramadan 1446H</p>
-                    <p className="text-xs text-slate-500">Features live now</p>
+                    <p className="text-xs font-semibold" style={{ color: "#d4af37" }}>Ramadan 1448H</p>
+                    <p className="text-xs text-slate-500">Daily reminders &amp; more</p>
                   </div>
                 </div>
                 <ArrowRight className="w-3.5 h-3.5 text-amber-500/60 group-hover:translate-x-0.5 transition-transform" />

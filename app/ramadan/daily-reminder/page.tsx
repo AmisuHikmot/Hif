@@ -7,6 +7,7 @@ import {
   Flame, CheckCircle2, Clock, MapPin, Sparkles,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { calendarRamadanStart, parseDateOnly, ramadanDay } from '@/lib/ramadan';
 import { DEFAULT_PLACE, formatAt, prayerState, type Place, type PrayerKey } from '@/lib/prayer/times';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -26,8 +27,6 @@ interface DailyReminder {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-// ✅ Feb 18 = Day 1, so Feb 19 (today) correctly = Day 2
-const RAMADAN_START = new Date('2026-02-18T00:00:00');
 
 const LS = {
   STREAK_DATE:  'rm_streak_date',
@@ -40,11 +39,6 @@ const LS = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-function getCurrentRamadanDay(): number {
-  const diff = Math.floor((Date.now() - RAMADAN_START.getTime()) / 86400000);
-  return Math.min(Math.max(diff + 1, 1), 30);
-}
-
 function todayDateStr(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -153,7 +147,7 @@ const IslamicPattern = ({ theme }: { theme: 'dark' | 'light' }) => (
 );
 
 // ─── Shimmer Card Reveal ──────────────────────────────────────────────────────
-const ShimmerReveal = ({ show, onDone }: { show: boolean; onDone: () => void }) => {
+const ShimmerReveal = ({ show, day, onDone }: { show: boolean; day: number; onDone: () => void }) => {
   useEffect(() => {
     if (show) {
       const t = setTimeout(onDone, 1500);
@@ -195,7 +189,7 @@ const ShimmerReveal = ({ show, onDone }: { show: boolean; onDone: () => void }) 
           className="text-amber-300 font-bold text-xl relative z-10"
           style={{ fontFamily: 'Georgia, serif' }}
         >
-          Day {getCurrentRamadanDay()} Unlocked ✨
+          Day {day} Unlocked ✨
         </p>
       </div>
     </>
@@ -473,7 +467,23 @@ export default function DailyReminderPage() {
   const prevDayRef = useRef<number | null>(null);
   const { toast } = useToast();
   const { nextPrayer } = usePrayerCountdown();
-  const todayDay = getCurrentRamadanDay();
+  const [ramadanStart, setRamadanStart] = useState<Date>(() => calendarRamadanStart());
+  const rawDay = ramadanDay(ramadanStart);
+  const beforeRamadan = rawDay === 0;
+  // Before Ramadan only Day 1 is shown (as a preview); it unlocks on the first day.
+  const todayDay = Math.max(rawDay, 1);
+
+  // Use the announced start date from the admin Hijri override when there is one.
+  useEffect(() => {
+    fetch('/api/ramadan-start')
+      .then((r) => r.json())
+      .then((d: { startsOn: string | null }) => {
+        if (d.startsOn) setRamadanStart(parseDateOnly(d.startsOn));
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => { setCurrentDay(todayDay); }, [todayDay]);
 
   // ── Bootstrap from localStorage on mount ───────────────────────────────
   useEffect(() => {
@@ -493,7 +503,7 @@ export default function DailyReminderPage() {
     fetch('/api/ramadan/content?type=ramadan_daily-reminders')
       .then((r) => r.json())
       .then((data: DailyReminder[]) => {
-        setAllReminders(data.sort((a, b) => a.day_number - b.day_number));
+        setAllReminders((Array.isArray(data) ? data : []).sort((a, b) => a.day_number - b.day_number));
         setCurrentDay(todayDay); // ✅ Opens on Day 2 today
       })
       .catch(console.error)
@@ -734,8 +744,11 @@ export default function DailyReminderPage() {
                 Daily Ramadan<br />
                 <span className="text-amber-400">Reminders</span>
               </h1>
-              {/* Debug label — remove before launch */}
-              <p className="text-amber-400/40 text-xs mt-1">Today = Day {todayDay}</p>
+              {beforeRamadan && (
+                <p className="text-amber-400/70 text-xs mt-1">
+                  Ramadan begins on {ramadanStart.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, in shaa Allah
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-2 mt-1">
@@ -862,14 +875,14 @@ export default function DailyReminderPage() {
             <div className="flex items-center justify-between mb-3">
               <span className="text-amber-300 text-sm font-semibold">Your Ramadan Journey</span>
               <span className="text-xs" style={{ color: T.subtext }}>
-                Day {todayDay} / 30 unlocked
+                {beforeRamadan ? 'Not started yet' : `Day ${todayDay} / 30 unlocked`}
               </span>
             </div>
             <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: T.insetBg }}>
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
-                  width:      `${(todayDay / 30) * 100}%`,
+                  width:      `${beforeRamadan ? 0 : (todayDay / 30) * 100}%`,
                   background: 'linear-gradient(90deg, #92400e, #d4af37)',
                 }}
               />
@@ -970,7 +983,7 @@ export default function DailyReminderPage() {
                   style={{ background: T.cardBg, border: `1px solid ${T.cardBorder}` }}
                 >
                   {/* Shimmer overlay for new-day reveal */}
-                  <ShimmerReveal show={showReveal} onDone={() => setShowReveal(false)} />
+                  <ShimmerReveal show={showReveal} day={todayDay} onDone={() => setShowReveal(false)} />
 
                   {/* Gold top strip */}
                   <div

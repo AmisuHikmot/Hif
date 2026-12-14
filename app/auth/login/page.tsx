@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/contexts/auth-context"
 import { signInWithOAuth } from "@/lib/auth/oauth"
 import { safeNext } from "@/lib/auth/redirect"
+import { supabase } from "@/lib/supabase/client"
 
 const ERRORS: Record<string, string> = {
   oauth_denied: "Sign in was cancelled or refused by the provider.",
@@ -45,7 +46,16 @@ export default function LoginPage() {
   useEffect(() => {
     if (!isAuthenticated || authLoading || hasRedirected || isSigningIn) return
     setHasRedirected(true)
-    window.location.replace(redirectPath)
+    // The browser may hold a stale session the server has already rejected.
+    // Redirecting on that alone bounces between here and the protected page
+    // forever, so confirm with the server first and clear it if it is dead.
+    supabase.auth.getUser().then(({ data, error }: { data: { user: unknown }; error: unknown }) => {
+      if (data.user && !error) {
+        window.location.replace(redirectPath)
+      } else {
+        supabase.auth.signOut({ scope: "local" }).finally(() => window.location.reload())
+      }
+    })
   }, [isAuthenticated, authLoading, hasRedirected, isSigningIn, redirectPath])
 
   const handleLogin = async (e: React.FormEvent) => {
