@@ -36,6 +36,13 @@ export async function POST(request: NextRequest) {
       payload: event.data,
     })
 
+    // Mark every logged delivery for this payment as handled, so the admin
+    // Finance page only lists webhooks that really need attention.
+    const markHandled = async () => {
+      if (!event.data?.reference) return
+      await supabase.from("paystack_webhooks").update({ processed: true }).eq("reference", event.data.reference)
+    }
+
     // Handle charge.success event
     if (event.event === "charge.success") {
       const { reference, status, metadata } = event.data
@@ -45,9 +52,17 @@ export async function POST(request: NextRequest) {
         try {
           await grantPlus(String(metadata.user_id), String(metadata.plan), reference, Math.floor(event.data.amount / 100))
         } catch (e) {
-          console.error("[plus] webhook grant:", e instanceof Error ? e.message : e)
+          const msg = e instanceof Error ? e.message : String(e)
+          console.error("[plus] webhook grant:", msg)
+          // A wrong plan or short payment never fixes itself, so asking Paystack
+          // to retry hourly only fills the log. Keep the row unprocessed so it
+          // shows on the Finance page, and tell Paystack we have it.
+          if (msg === "Unknown plan" || msg === "Amount paid is below the plan price") {
+            return NextResponse.json({ received: true, needsReview: true })
+          }
           return NextResponse.json({ error: "grant failed" }, { status: 500 })
         }
+        await markHandled()
         return NextResponse.json({ received: true })
       }
 
@@ -226,6 +241,7 @@ export async function POST(request: NextRequest) {
       await updatePaystackTransaction(reference, "failed")
     }
 
+    await markHandled()
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Webhook error:", error)

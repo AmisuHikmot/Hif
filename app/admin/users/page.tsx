@@ -235,7 +235,7 @@ export default function AdminUsersPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-purple-600">
-                  {users.filter((u) => u.role === "admin").length}
+                  {users.filter((u) => u.role === "admin" || u.role === "super_admin").length}
                 </div>
               </CardContent>
             </Card>
