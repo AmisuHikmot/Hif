@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { assertStaff } from "@/lib/admin/guard"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { isOrgType } from "@/lib/schools/org-types"
 
 const slugify = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)
@@ -14,6 +15,8 @@ export async function approveApplication(formData: FormData) {
   const db = createAdminClient()
   const id = String(formData.get("id"))
   const seats = Math.max(1, Math.min(100000, Number(formData.get("seats")) || 50))
+  const typeRaw = String(formData.get("type") ?? "school")
+  const type = isOrgType(typeRaw) ? typeRaw : "school"
   const { data: app } = await db.from("school_applications").select("*").eq("id", id).single()
   if (!app || app.status !== "new") throw new Error("Application not found or already handled")
 
@@ -21,6 +24,7 @@ export async function approveApplication(formData: FormData) {
     .from("organizations")
     .insert({
       name: app.school_name,
+      type,
       slug: `${slugify(app.school_name)}-${randomBytes(2).toString("hex")}`,
       state: app.state,
       registration_no: app.registration_no,
@@ -63,9 +67,14 @@ export async function updateSchool(formData: FormData) {
   await assertStaff()
   const status = String(formData.get("status"))
   if (!["active", "suspended"].includes(status)) throw new Error("Bad status")
+  const typeRaw = String(formData.get("type") ?? "")
   await createAdminClient()
     .from("organizations")
-    .update({ status, seats: Math.max(0, Number(formData.get("seats")) || 0) })
+    .update({
+      status,
+      seats: Math.max(0, Number(formData.get("seats")) || 0),
+      ...(isOrgType(typeRaw) ? { type: typeRaw } : {}),
+    })
     .eq("id", String(formData.get("id")))
   revalidatePath("/admin/schools")
 }
