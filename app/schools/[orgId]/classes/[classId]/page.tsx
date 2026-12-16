@@ -53,6 +53,9 @@ export default async function ClassPage({ params }: { params: Promise<{ orgId: s
         <Button asChild variant="outline">
           <Link href={`/schools/${orgId}/classes/${classId}/recitations`}>Recitations to mark</Link>
         </Button>
+        <Button asChild variant="outline" className="ml-2">
+          <Link href={`/schools/${orgId}/classes/${classId}/chat`}>Chat</Link>
+        </Button>
       </div>
 
       <section className="space-y-3">
