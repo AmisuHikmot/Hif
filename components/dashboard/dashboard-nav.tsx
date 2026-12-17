@@ -2,13 +2,14 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { CalendarDays, CreditCard, FileText, Home, Settings, User, LogOut, Bell, Menu, Smartphone } from "lucide-react"
+import { CalendarDays, CreditCard, FileText, Home, Settings, User, LogOut, Bell, Menu, Smartphone, GraduationCap } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth-context"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { hasSchoolAccess } from "@/lib/schools/has-school"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
 export default function DashboardNav() {
@@ -16,6 +17,11 @@ export default function DashboardNav() {
   const router = useRouter()
   const { user, profile, isLoading, signOut } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
+  const [hasSchool, setHasSchool] = useState(false)
+
+  useEffect(() => {
+    hasSchoolAccess().then(setHasSchool).catch(() => setHasSchool(false))
+  }, [])
 
   const navItems = [
     {
@@ -43,6 +49,15 @@ export default function DashboardNav() {
       href: "/dashboard/app",
       icon: <Smartphone className="mr-2 h-4 w-4" />,
     },
+    ...(hasSchool
+      ? [
+          {
+            title: "My school",
+            href: "/schools",
+            icon: <GraduationCap className="mr-2 h-4 w-4" />,
+          },
+        ]
+      : []),
     {
       title: "Resources",
       href: "/dashboard/resources",
