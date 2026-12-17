@@ -1,4 +1,4 @@
-import SchoolShell from "@/components/schools/school-shell"
+import AdminShell from "@/components/schools/admin-shell"
 import RosterImport from "@/components/schools/roster-import"
 import { requireOrgRole } from "@/lib/schools/guard"
 
@@ -8,11 +8,8 @@ export default async function RosterPage({ params }: { params: Promise<{ orgId: 
   const { orgId } = await params
   const { org } = await requireOrgRole(orgId, ["school_admin"], `/schools/${orgId}/roster`)
   return (
-    <SchoolShell
-      title="Import the roster"
-      crumbs={[{ href: "/schools", label: "Schools" }, { href: `/schools/${orgId}`, label: org.name }]}
-    >
+    <AdminShell orgId={orgId} orgName={org.name} active="roster" title="Import the roster">
       <RosterImport orgId={orgId} />
-    </SchoolShell>
+    </AdminShell>
   )
 }

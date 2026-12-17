@@ -84,3 +84,20 @@ export async function assertClassAccess(classId: string) {
   }
   return { userId, orgId: cls.org_id as string, className: cls.name as string }
 }
+
+/**
+ * Where a school admin lands from the main dashboard. A school's account is the
+ * school, not a person, so it gets the school console instead of the personal
+ * member dashboard. HIF staff keep the normal dashboard (they have /admin).
+ */
+export async function schoolAdminHome(userId: string): Promise<string | null> {
+  const db = createAdminClient()
+  const { data: profile } = await db.from("profiles").select("role, is_admin").eq("id", userId).maybeSingle()
+  if (profile && (profile.role === "admin" || profile.role === "super_admin" || profile.is_admin === true)) return null
+  const mine = (await myMemberships(userId)).filter((m) => {
+    const o = m.organizations as unknown as { status: string } | null
+    return m.role === "school_admin" && o?.status === "active"
+  })
+  if (mine.length === 0) return null
+  return mine.length === 1 ? `/schools/${mine[0].org_id}` : "/schools"
+}

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Separator } from "@/components/ui/separator"
 import DashboardNav from "@/components/dashboard/dashboard-nav"
+import { schoolAdminHome } from "@/lib/schools/guard"
 
 export const dynamic = "force-dynamic"
 
@@ -184,6 +185,10 @@ export default async function DashboardPage() {
     // Only a missing session sends you to sign in. A render error must not:
     // the login page would bounce a signed-in user straight back here.
     if (!user) redirect("/auth/login?redirect=/dashboard")
+
+    // A school admin account is the school, not a person: send it to the school console.
+    const schoolHome = await schoolAdminHome(user.id)
+    if (schoolHome) redirect(schoolHome)
 
     const {
       profile,
