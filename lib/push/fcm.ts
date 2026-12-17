@@ -9,7 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
  */
 type ServiceAccount = { project_id: string; client_email: string; private_key: string }
 
-function account(): ServiceAccount | null {
+export function account(): ServiceAccount | null {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON
   if (!raw) return null
   try {
@@ -21,7 +21,7 @@ function account(): ServiceAccount | null {
 
 const b64 = (v: object | Buffer) => Buffer.from(v instanceof Buffer ? v : JSON.stringify(v)).toString("base64url")
 
-async function accessToken(sa: ServiceAccount): Promise<string> {
+export async function accessToken(sa: ServiceAccount): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
   const unsigned = `${b64({ alg: "RS256", typ: "JWT" })}.${b64({
     iss: sa.client_email,
@@ -64,4 +64,21 @@ export async function pushToKind(kind: string, title: string, body: string): Pro
     }
   }
   return { sent }
+}
+
+/** Sends one message to one phone. Returns the HTTP status (404/400 mean the phone is gone). */
+export async function sendToToken(
+  sa: ServiceAccount,
+  bearer: string,
+  token: string,
+  title: string,
+  body: string,
+  data: Record<string, string> = {},
+): Promise<number> {
+  const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: { token, notification: { title, body }, data, android: { priority: "high" } } }),
+  })
+  return res.status
 }
